@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>15 Temmuz 2016 — CTI Raporu</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', 'Consolas', Tahoma, sans-serif;
+            line-height: 1.75; color: #c9d1d9; background: #0d1117;
+            overflow: hidden; height: 100vh;
+        }
+        .nav-bar {
+            position: fixed; bottom: 0; left: 0; right: 0;
+            background: #161b22; border-top: 1px solid #30363d;
+            padding: 12px 30px; display: flex; justify-content: space-between;
+            align-items: center; z-index: 1000;
+        }
+        .nav-info { color: #484f58; font-size: 12px; font-family: 'Consolas', monospace; }
+        .nav-info span { color: #00ff41; }
+        .nav-btn {
+            background: #21262d; color: #c9d1d9; border: 1px solid #30363d;
+            padding: 8px 22px; cursor: pointer; font-size: 13px;
+            font-family: 'Consolas', monospace; transition: all 0.2s; border-radius: 4px;
+        }
+        .nav-btn:hover { background: #30363d; color: #00ff41; border-color: #00ff41; }
+        .nav-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+        .nav-btn:disabled:hover { background: #21262d; color: #c9d1d9; border-color: #30363d; }
+        .page { display: none; padding: 40px 50px 80px 50px; max-width: 920px; margin: 0 auto; height: 100vh; overflow-y: auto; }
+        .page.active { display: block; }
+        .page::-webkit-scrollbar { width: 8px; }
+        .page::-webkit-scrollbar-track { background: #0d1117; }
+        .page::-webkit-scrollbar-thumb { background: #30363d; border-radius: 4px; }
+
+        /* Cover */
+        .cover { display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; height: 100vh; }
+        .cover .flag-img { width: 200px; margin-bottom: 30px; box-shadow: 0 0 40px rgba(227,10,23,0.5); border-radius: 2px; }
+        .cover h1 { font-size: 42px; color: #00ff41; margin-bottom: 10px; text-shadow: 0 0 30px rgba(0,255,65,0.5); letter-spacing: 3px; }
+        .cover .subtitle { font-size: 14px; color: #ff4444; letter-spacing: 6px; text-transform: uppercase; margin-bottom: 35px; }
+        .cover h2 { font-size: 16px; color: #58a6ff; font-weight: 400; margin-bottom: 40px; }
+        .cover .meta-box { background: rgba(22,27,34,0.95); padding: 25px 45px; border: 1px solid #30363d; box-shadow: 0 0 30px rgba(0,255,65,0.1); }
+        .cover .meta-box p { font-size: 13px; margin: 6px 0; color: #8b949e; }
+        .cover .meta-box strong { color: #00ff41; }
+        .cover .meta-box a { color: #58a6ff; text-decoration: none; }
+        .cover .badge { background: #ff4444; color: #fff; padding: 6px 20px; font-weight: bold; font-size: 11px; margin-top: 20px; display: inline-block; letter-spacing: 2px; text-transform: uppercase; }
+        .cover .hint { margin-top: 50px; color: #484f58; font-size: 12px; font-family: 'Consolas', monospace; }
+
+        /* === PRINT / PDF MODE — tüm sayfaları ardışık bas === */
+        @media print {
+            @page { size: A4; margin: 12mm 14mm; }
+            html, body {
+                overflow: visible !important;
+                height: auto !important;
+                background: #0d1117 !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            .nav-bar { display: none !important; }
+            .cover .hint { display: none !important; }
+            .page {
+                display: block !important;
+                height: auto !important;
+                min-height: auto !important;
+                padding: 10mm 14mm 10mm 14mm !important;
+                overflow: visible !important;
+                page-break-before: always;
+                break-before: page;
+                page-break-after: always;
+                break-after: page;
+            }
+            .page:first-of-type {
+                page-break-before: avoid;
+                break-before: avoid;
+            }
+            .page:last-of-type { page-break-after: auto; break-after: auto; }
+            .cover {
+                min-height: 230mm !important;
+                height: auto !important;
+                justify-content: flex-start !important;
+                padding-top: 60mm !important;
+            }
+            .cover, .timeline-item, table, .stat-card, .chart-box, .info-box, .warning-box, .danger-box, .success-box, .tree-box, .code-block, .ref-list, .memorial-info, .memorial-quote {
+                page-break-inside: avoid;
+                break-inside: avoid;
+            }
+            .timeline, .stat-grid, .toc, ul, ol {
+                page-break-inside: auto;
+                break-inside: auto;
+            }
+            .timeline-item, tr, .stat-card, li {
+                page-break-inside: avoid;
+                break-inside: avoid;
+            }
+            * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+        }
+        .blink { animation: blink 1s step-end infinite; }
+        @keyframes blink { 50% { opacity: 0; } }
+
+        h2 { color: #00ff41; font-size: 22px; margin: 0 0 18px 0; padding-bottom: 10px; border-bottom: 1px solid #21262d; letter-spacing: 1px; }
+        h2::before { content: '> '; color: #484f58; }
+        h3 { color: #58a6ff; font-size: 16px; margin: 22px 0 12px 0; padding-left: 12px; border-left: 3px solid #58a6ff; }
+        h4 { color: #d29922; font-size: 14px; margin: 16px 0 8px 0; }
+        p { margin: 8px 0; font-size: 13px; color: #8b949e; line-height: 1.8; }
+
+        table { width: 100%; border-collapse: collapse; margin: 14px 0; background: #161b22; border: 1px solid #21262d; border-radius: 4px; }
+        th { background: #0d1117; color: #00ff41; padding: 10px 14px; text-align: left; font-size: 11px; font-weight: 600; border-bottom: 2px solid #00ff41; text-transform: uppercase; letter-spacing: 1px; }
+        td { padding: 9px 14px; border-bottom: 1px solid #21262d; font-size: 13px; }
+        tr:last-child td { border-bottom: none; }
+        tr:hover { background: rgba(0,255,65,0.03); }
+
+        .info-box, .warning-box, .danger-box, .success-box { background: #161b22; padding: 14px 18px; margin: 14px 0; font-size: 13px; color: #8b949e; border-radius: 0 4px 4px 0; }
+        .info-box { border-left: 3px solid #58a6ff; } .info-box strong { color: #58a6ff; }
+        .warning-box { border-left: 3px solid #d29922; } .warning-box strong { color: #d29922; }
+        .danger-box { border-left: 3px solid #ff4444; } .danger-box strong { color: #ff4444; }
+        .success-box { border-left: 3px solid #00ff41; } .success-box strong { color: #00ff41; }
+
+        .timeline { position: relative; padding-left: 35px; margin: 20px 0; }
+        .timeline::before { content: ''; position: absolute; left: 10px; top: 0; bottom: 0; width: 2px; background: #00ff41; box-shadow: 0 0 8px rgba(0,255,65,0.3); }
+        .timeline-item { position: relative; margin-bottom: 14px; padding: 14px 18px; background: #161b22; border: 1px solid #21262d; border-radius: 4px; }
+        .timeline-item::before { content: ''; position: absolute; left: -30px; top: 18px; width: 12px; height: 12px; background: #00ff41; border-radius: 50%; box-shadow: 0 0 12px rgba(0,255,65,0.5); }
+        .timeline-item .time { font-weight: bold; color: #00ff41; font-size: 15px; }
+
+        .ttp-id { background: #00ff41; color: #0d1117; padding: 2px 7px; font-size: 11px; font-weight: bold; border-radius: 2px; }
+        .sev-crit { background: #ff4444; color: #fff; padding: 2px 9px; font-size: 10px; font-weight: bold; border-radius: 2px; }
+        .sev-high { background: #d29922; color: #0d1117; padding: 2px 9px; font-size: 10px; font-weight: bold; border-radius: 2px; }
+        .sev-med { background: #58a6ff; color: #0d1117; padding: 2px 9px; font-size: 10px; font-weight: bold; border-radius: 2px; }
+
+        .tree-box { background: #161b22; border: 1px solid #30363d; border-radius: 4px; padding: 20px 24px; margin: 14px 0; font-size: 13px; line-height: 2.1; }
+        .tree-box .root { color: #00ff41; font-weight: bold; }
+        .tree-box .branch { color: #58a6ff; }
+        .tree-box .leaf { color: #8b949e; }
+        .tree-box .desc { color: #d29922; font-size: 12px; }
+        .tree-box .i1 { padding-left: 20px; } .tree-box .i2 { padding-left: 40px; }
+
+        .code-block { background: #161b22; border: 1px solid #21262d; border-radius: 4px; padding: 14px 18px; font-family: 'Consolas', monospace; font-size: 12px; color: #8b949e; margin: 12px 0; line-height: 1.8; white-space: pre-wrap; }
+        .code-block .c { color: #484f58; }
+        .code-block .k { color: #ff7b72; }
+        .code-block .s { color: #a5d6ff; }
+
+        .stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 18px 0; }
+        .stat-card { background: #161b22; padding: 18px; text-align: center; border: 1px solid #21262d; border-top: 3px solid #00ff41; border-radius: 4px; }
+        .stat-card .num { font-size: 26px; font-weight: bold; color: #00ff41; text-shadow: 0 0 15px rgba(0,255,65,0.3); }
+        .stat-card .lbl { font-size: 10px; color: #8b949e; margin-top: 4px; text-transform: uppercase; letter-spacing: 1px; }
+
+        .chart-box { background: #161b22; border: 1px solid #21262d; border-radius: 4px; padding: 20px; margin: 14px 0; }
+        .chart-box canvas { max-height: 220px; }
+        @media print {
+            .chart-box canvas { max-height: 160px !important; }
+            .chart-box { padding: 10px !important; margin: 8px 0 !important; }
+            h2 { font-size: 18px !important; margin-bottom: 10px !important; }
+            h3 { font-size: 14px !important; margin-top: 14px !important; margin-bottom: 8px !important; }
+            p { font-size: 12px !important; line-height: 1.55 !important; margin: 5px 0 !important; }
+            td { font-size: 11px !important; padding: 5px 8px !important; }
+            th { font-size: 10px !important; padding: 6px 8px !important; }
+            ul li { font-size: 11px !important; margin: 3px 0 !important; }
+            .info-box, .warning-box, .danger-box, .success-box { padding: 8px 12px !important; margin: 8px 0 !important; font-size: 11px !important; }
+            .timeline-item { padding: 8px 12px !important; margin-bottom: 8px !important; }
+            .stat-card { padding: 12px !important; }
+            .stat-card .num { font-size: 20px !important; }
+            .stat-card .lbl { font-size: 9px !important; }
+            .stat-grid { gap: 8px !important; margin: 10px 0 !important; }
+            .memorial-name { font-size: 26px !important; }
+            .memorial-quote { padding: 12px 16px !important; font-size: 12px !important; }
+            .ref-list li { margin: 6px 0 !important; font-size: 10px !important; line-height: 1.5 !important; }
+            .tree-box { padding: 12px 16px !important; font-size: 11px !important; line-height: 1.8 !important; }
+            .code-block { padding: 10px 14px !important; font-size: 10px !important; line-height: 1.6 !important; }
+            .toc ul li { padding: 5px 8px !important; font-size: 12px !important; }
+        }
+
+        ul { padding-left: 20px; margin: 8px 0; }
+        ul li { margin: 5px 0; font-size: 13px; color: #8b949e; }
+
+        .ref-list { background: #161b22; padding: 22px; border: 1px solid #21262d; border-radius: 4px; margin: 12px 0; }
+        .ref-list ol { padding-left: 20px; }
+        .ref-list li { margin: 12px 0; font-size: 11px; line-height: 1.7; color: #8b949e; }
+        .ref-list a { color: #58a6ff; text-decoration: none; word-break: break-all; font-size: 10px; }
+        .ref-list .apa-author { color: #d29922; }
+        .ref-list .apa-year { color: #58a6ff; }
+        .ref-list .apa-title { color: #c9d1d9; font-style: italic; }
+        .ref-list .apa-source { color: #00ff41; }
+
+        .memorial-badge { background: #ff4444; color: #fff; padding: 5px 14px; font-size: 10px; letter-spacing: 2px; text-transform: uppercase; display: inline-block; margin-bottom: 18px; border-radius: 2px; }
+        .memorial-photo-wrap { width: 200px; height: 250px; margin: 0 auto 25px; background: #21262d; border: 3px solid #484f58; border-radius: 4px; overflow: hidden; box-shadow: 0 0 40px rgba(0,255,65,0.15); }
+        .memorial-photo-wrap img { width: 100%; height: 100%; object-fit: cover; filter: grayscale(20%); }
+        .memorial-name { font-size: 32px; color: #00ff41; margin-bottom: 8px; text-shadow: 0 0 20px rgba(0,255,65,0.3); letter-spacing: 2px; text-align: center; }
+        .memorial-dates { font-size: 15px; color: #58a6ff; margin-bottom: 30px; letter-spacing: 3px; text-align: center; }
+        .memorial-quote { max-width: 660px; font-size: 14px; color: #c9d1d9; line-height: 1.9; font-style: italic; margin: 20px auto; padding: 20px 24px; border-left: 3px solid #ff4444; background: #161b22; border-radius: 0 4px 4px 0; }
+        .memorial-info { max-width: 700px; margin: 20px auto; }
+        .memorial-info p { font-size: 13px; color: #8b949e; margin: 10px 0; line-height: 1.85; }
+        .memorial-end-box { text-align: center; margin: 25px auto; padding: 18px; background: #161b22; border: 1px solid #21262d; border-radius: 4px; max-width: 660px; }
+        .memorial-end-box p { color: #00ff41; font-size: 14px; margin: 0; }
+        .memorial-end-box .sub { color: #484f58; font-size: 11px; margin-top: 8px; }
+
+        .toc { background: #161b22; padding: 24px; border: 1px solid #21262d; border-radius: 4px; max-width: 600px; margin: 20px auto; }
+        .toc h3 { text-align: center; border-left: none; padding-left: 0; color: #00ff41; }
+        .toc ul { list-style: none; padding: 0; }
+        .toc ul li { padding: 7px 10px; border-bottom: 1px dashed #21262d; font-size: 13px; cursor: pointer; transition: all 0.2s; }
+        .toc ul li:hover { background: rgba(0,255,65,0.05); color: #00ff41; }
+        .toc ul li a { color: #58a6ff; text-decoration: none; }
+        .toc ul li:hover a { color: #00ff41; }
+
+        .page-footer { margin-top: 35px; padding-top: 20px; border-top: 1px solid #21262d; font-size: 12px; text-align: center; color: #484f58; }
+        .tag { display: inline-block; background: #21262d; color: #8b949e; padding: 2px 8px; font-size: 10px; border-radius: 2px; margin: 0 3px; }
+    </style>
+</head>
+<body>
+
+<!-- ============ PAGE 1: COVER ============ -->
+<div class="page active" id="p1">
+    <div class="cover">
+        <img class="flag-img" src="https://flagcdn.com/w640/tr.png" alt="Türkiye Bayrağı" onerror="this.onerror=null;this.src='https://upload.wikimedia.org/wikipedia/commons/thumb/b/b4/Flag_of_Turkey.svg/640px-Flag_of_Turkey.svg.png';">
+        <h1>15 TEMMUZ 2016</h1>
+        <div class="subtitle">[ CYBER THREAT INTELLIGENCE REPORT ]</div>
+        <h2>Darbe Girişiminin Siber Boyutu — Detaylı Teknik Analiz</h2>
+        <div class="meta-box">
+            <p><strong>[RAPOR_TIPI]</strong> Cyber Threat Intelligence — Kapsamlı Olay Analizi</p>
+            <p><strong>[KAPSAM]</strong> 15 Temmuz 2016 darbe girişimi, ByLock, ekonomik etki, hukuki süreç</p>
+            <p><strong>[GITHUB]</strong> <a href="https://github.com/efemehmet1965" target="_blank">github.com/efemehmet1965</a></p>
+        </div>
+        <div class="badge">[ TLP:WHITE — HERKESLE PAYLAŞILABİLİR ]</div>
+        <div class="hint">Sayfaları geçmek için <strong>← →</strong> ok tuşlarını kullanın<span class="blink">_</span></div>
+    </div>
+</div>
+
+<!-- ============ PAGE 2: TOC + SUMMARY + CHARTS ============ -->
+<div class="page" id="p2">
+    <h2>İçindekiler &nbsp;&&nbsp; Yönetici Özeti</h2>
+    <div class="toc">
+        <h3 style="border-left:none; padding-left:0;">// İÇİNDEKİLER</h3>
+        <ul>
+            <li onclick="goPage(3)">[01] Olay Zaman Çizelgesi</li>
+            <li onclick="goPage(4)">[02] Siber Operasyonlar</li>
+            <li onclick="goPage(5)">[03] FETÖ/PDY Yapılanması</li>
+            <li onclick="goPage(6)">[04] ByLock — Teknik Analiz</li>
+            <li onclick="goPage(7)">[05] Eagle & Diğer Araçlar + ATT&CK</li>
+            <li onclick="goPage(8)">[06] Kritik Altyapılar + Müdahale</li>
+            <li onclick="goPage(9)">[07] Delil & Soruşturma Verileri</li>
+            <li onclick="goPage(10)">[08] Topluluk Tepkileri</li>
+            <li onclick="goPage(11)">[09] AİHM & BM Kararları</li>
+            <li onclick="goPage(12)">[10] Ekonomik Etki + Grafikler</li>
+            <li onclick="goPage(13)">[11] Kaşif Kozinoğlu Anısına</li>
+            <li onclick="goPage(14)">[12] Kaynakça (APA Format)</li>
+        </ul>
+    </div>
+    <h3>// Yönetici Özeti</h3>
+    <div class="danger-box"><strong>[!] ÖZET:</strong> 15 Temmuz 2016'da FETÖ/PDY mensuplarınca gerçekleştirilen darbe girişimi, Türkiye Cumhuriyeti tarihinin siber operasyonlar açısından en kritik olayıdır. Siber operasyonlar kinetik operasyonlarla eş zamanlı yürütülmüş; DDoS, medya ele geçirme, SMS bombardımanı ve askeri iletişim manipülasyonu gerçekleştirilmiştir. ByLock'un MİT-TÜBİTAK tarafından deşifre edilmesi örgütün çözülmesinde kritik rol oynamıştır.</div>
+    <div class="stat-grid">
+        <div class="stat-card"><div class="num">8.651</div><div class="lbl">Darbeci Asker</div></div>
+        <div class="stat-card"><div class="num">600K+</div><div class="lbl">ByLock İndirme</div></div>
+        <div class="stat-card"><div class="num">~14 B$</div><div class="lbl">Ekonomik Kayıp</div></div>
+        <div class="stat-card"><div class="num">390K</div><div class="lbl">Gözaltı (2016-25)</div></div>
+    </div>
+    <h3>// Önemli Sayısal Veriler</h3>
+    <div class="chart-box"><canvas id="chart-summary"></canvas></div>
+</div>
+
+<!-- ============ PAGE 3: TIMELINE ============ -->
+<div class="page" id="p3">
+    <h2>Olay Zaman Çizelgesi — Saat Bazlı</h2>
+    <div class="timeline">
+        <div class="timeline-item"><div class="time">[15:00]</div><p>MİT, TSK içinde olağan dışı hareketlilik tespit etti. Askeri birimler arası normalin dışında iletişim trafiği gözlemlendi.</p></div>
+        <div class="timeline-item"><div class="time">[16:30]</div><p>MİT Müsteşarı Hakan Fidan Genelkurmay'a çağrıldı. Askeri kanallar FETÖ tarafından izleniyordu.</p></div>
+        <div class="timeline-item"><div class="time">[20:30]</div><p>Boğaz Köprüleri tanklarla kapatıldı. GSM ağlarında ani trafik artışı başladı.</p></div>
+        <div class="timeline-item"><div class="time">[21:00]</div><p>F-16 savaş uçakları Ankara-İstanbul'da alçak uçuş başlattı. Radar sistemleri hedef alındı.</p></div>
+        <div class="timeline-item"><div class="time">[21:20]</div><p>TRT binası basıldı. Darbe bildirisi "Yurtta Sulh Konseyi" adına okutuldu. Yayın sistemleri ele geçirildi.</p></div>
+        <div class="timeline-item"><div class="time">[21:30]</div><p>Erdoğan, CNN Türk'te FaceTime ile canlı bağlantı kurdu. Darbecilerin iletişim kesme operasyonu başarısız oldu.</p></div>
+        <div class="timeline-item"><div class="time">[22:00]</div><p>TBMM, F-16'lar tarafından dört kez bombalandı. TBMM web sitesi ve iletişim altyapısı çökertildi.</p></div>
+        <div class="timeline-item"><div class="time">[22:30]</div><p>Vatandaşlar sokaklara döküldü. SMS, WhatsApp ve sosyal medya üzerinden koordinasyon sağlandı.</p></div>
+        <div class="timeline-item"><div class="time">[23:00]</div><p>Genelkurmay Başkanlığı basıldı. Orgeneral Hulusi Akar ve üst düzey komutanlar rehin alındı.</p></div>
+        <div class="timeline-item"><div class="time">[00:30]</div><p>MİT binasına saldırı düzenlendi. Siber istihbarat operasyonları yoğunlaştırıldı.</p></div>
+        <div class="timeline-item"><div class="time">[03:00]</div><p>Darbeciler teslim olmaya başladı. Siber operasyonlar zayıfladı.</p></div>
+        <div class="timeline-item"><div class="time">[08:00]</div><p>16 Temmuz sabahı: Darbe girişimi tamamen bastırıldı.</p></div>
+    </div>
+</div>
+
+<!-- ============ PAGE 4: SIBER OPS ============ -->
+<div class="page" id="p4">
+    <h2>Siber Operasyonlar — Teknik Detaylar</h2>
+    <h3>DDoS Saldırıları</h3>
+    <p>Darbe girişimi sırasında devlet kurumlarına yönelik yoğun DDoS saldırıları gerçekleştirilmiştir. Çoğunlukla HTTP Flood ve SYN Flood yöntemleri kullanılmıştır (The Hacker News, 2017).</p>
+    <table>
+        <tr><th>HEDEF</th><th>SALDIRI TÜRÜ</th><th>ETKİ</th><th>ŞİDDET</th></tr>
+        <tr><td>TBMM Web Sitesi</td><td>HTTP Flood</td><td>Erişilemez hale getirildi</td><td><span class="sev-crit">KRİTİK</span></td></tr>
+        <tr><td>Cumhurbaşkanlığı</td><td>DDoS</td><td>Kısa süreli kesinti</td><td><span class="sev-high">YÜKSEK</span></td></tr>
+        <tr><td>Bakanlık Siteleri</td><td>SYN Flood</td><td>Kısmi kesinti</td><td><span class="sev-med">ORTA</span></td></tr>
+        <tr><td>Haber Siteleri</td><td>HTTP Flood</td><td>Bilgi akışı engellendi</td><td><span class="sev-med">ORTA</span></td></tr>
+    </table>
+    <div class="info-box"><strong>[i] TEKNİK NOT:</strong> Saldırılar büyük ölçüde yurtdışı IP'lerinden kaynaklanmıştır, botnet ağları kullanıldığı değerlendirilmektedir. Yoğunluk 21:00–02:00 arası pik yapmıştır.</div>
+    <h3>SMS Bombardımanı ve Enformasyon Savaşı</h3>
+    <p>Darbe gece boyunca kontrol edilen "Yurtta Sulh" adlı WhatsApp grubundan organize emirler iletildi (Bellingcat, 2016). Bellingcat'in transkripti, gece boyunca darbecilerin iletişim akışını belgelemektedir.</p>
+    <table>
+        <tr><th>OPERASYON</th><th>DETAY</th><th>AMAÇ</th></tr>
+        <tr><td>Darbe yanlısı SMS</td><td>Toplu SMS gönderimi</td><td>Propaganda</td></tr>
+        <tr><td>Yanıltıcı bilgi</td><td>"Darbe başarılı oldu" mesajları</td><td>Panik oluşturma</td></tr>
+        <tr><td>"Yurtta Sulh" WhatsApp grubu</td><td>Darbecilerin iletişim kanalı (Bellingcat transkripti)</td><td>Koordinasyon & propaganda</td></tr>
+        <tr><td>Sahte emirler</td><td>Askeri personelimize sahte emirler</td><td>Karmaşa yaratma</td></tr>
+    </table>
+    <h3>Medya ve Yayın Sistemleri</h3>
+    <table>
+        <tr><th>HEDEF</th><th>MÜDAHALE</th><th>SONUÇ</th></tr>
+        <tr><td>TRT</td><td>Baskın, yayın sistemleri ele geçirildi</td><td>Darbe bildirisi okutuldu (~45 dk)</td></tr>
+        <tr><td>CNN Türk</td><td>Baskın girişimi</td><td>Erdoğan FaceTime ile bağlandı</td></tr>
+        <tr><td>Digiturk/Türksat</td><td>Yayın engelleme, uydu müdahalesi</td><td>Kısmi kesinti</td></tr>
+        <tr><td>İnternet</td><td>Bant genişliği kısıtlama</td><td>Kısmi yavaşlama</td></tr>
+    </table>
+    <h3>Askeri İletişim Sistemleri</h3>
+    <div class="danger-box"><strong>[!] KRİTİK BULGU:</strong> Askeri telsiz frekansları, uydu iletişim ve askeri bilgi ağları FETÖ mensuplarınca kontrol altına alınmıştır — insider threat (iç tehdit) tehlikesinin en somut örneği.</div>
+</div>
+
+<!-- ============ PAGE 5: THREAT ACTOR ============ -->
+<div class="page" id="p5">
+    <h2>Tehdit Aktörü — FETÖ/PDY Siber Yapılanması</h2>
+    <p>FETÖ/PDY, onlarca yıllık bir süreçte devlet kurumlarına sızarak paralel bir yapı oluşturmuştur. Siber operasyonlar açısından son derece organize bir yapıya sahiptir (Wikipedia, 2024; The Guardian, 2016).</p>
+    <h3>Örgüt Yapısı</h3>
+    <div class="tree-box">
+        <div class="root">FETÖ/PDY Siber Yapılanması</div>
+        <div class="i1">
+            <div class="branch">├── ÜST DÜZEY KOORDİNASYON</div>
+            <div class="i2">
+                <div class="leaf">│   ├── Sivil imamlar <span class="desc">— siber operasyon talimatları</span></div>
+                <div class="leaf">│   ├── Askeri imamlar <span class="desc">— TSK içi siber birimler</span></div>
+                <div class="leaf">│   └── Finans koordinatörleri <span class="desc">— himmet ve kaynak yönetimi</span></div>
+            </div>
+            <div class="branch">├── TEKNİK EKİP</div>
+            <div class="i2">
+                <div class="leaf">│   ├── Yazılım geliştiriciler <span class="desc">— ByLock, Eagle</span></div>
+                <div class="leaf">│   ├── Ağ uzmanları <span class="desc">— askeri/sivil ağ erişimi</span></div>
+                <div class="leaf">│   ├── Kripto iletişim uzmanları <span class="desc">— şifreleme ve gizleme</span></div>
+                <div class="leaf">│   └── Sosyal mühendislik uzmanları <span class="desc">— güven inşası</span></div>
+            </div>
+            <div class="branch">└── OPERASYONEL EKİP</div>
+            <div class="i2">
+                <div class="leaf">    ├── DDoS operatörleri <span class="desc">— web sitesi saldırıları</span></div>
+                <div class="leaf">    ├── Propaganda yayıcıları <span class="desc">— medya</span></div>
+                <div class="leaf">    └── Bilgi toplama ajanları <span class="desc">— OSINT/HUMINT</span></div>
+            </div>
+        </div>
+    </div>
+    <h3>İletişim Altyapısı</h3>
+    <table>
+        <tr><th>KANAL</th><th>AMAÇ</th><th>KULLANICI</th><th>DURUM</th></tr>
+        <tr><td>ByLock</td><td>Ana şifreli mesajlaşma</td><td>~215.000</td><td><span class="sev-crit">DEŞİFRE</span></td></tr>
+        <tr><td>Eagle</td><td>Alternatif şifreli iletişim</td><td>~100.000 (tahmini)</td><td><span class="sev-high">DEŞİFRE</span></td></tr>
+        <tr><td>KakaoTalk</td><td>Gizli grup sohbetleri</td><td>Bilinmiyor</td><td><span class="sev-med">İZLENİYOR</span></td></tr>
+        <tr><td>Burner telefonlar</td><td>Geçici iletişim</td><td>Bilinmiyor</td><td><span class="sev-med">İZLENİYOR</span></td></tr>
+    </table>
+    <h3>FETÖ'ye Özgü TTP'ler</h3>
+    <table>
+        <tr><th>TTP</th><th>AÇIKLAMA</th><th>TESPİT ZORLUĞU</th></tr>
+        <tr><td>Kripto İletişim</td><td>ByLock, Eagle, gizli mesajlaşma</td><td>Yüksek</td></tr>
+        <tr><td>Gizli Hücre Yapısı</td><td>3-5 kişilik hücreler</td><td>Çok yüksek</td></tr>
+        <tr><td>Kapı Arkadaşlığı</td><td>Yıllarca süren sosyal mühendislik</td><td>Çok yüksek</td></tr>
+        <tr><td>Paralel Yapı</td><td>Devlet içinde alternatif komuta zinciri</td><td>Yüksek</td></tr>
+        <tr><td>Sızma Stratejisi</td><td>10-30 yıllık uzun vadeli sızma</td><td>Çok yüksek</td></tr>
+        <tr><td>Finansal Gizlilik</td><td>Himmet, Bank Asya, gizli akış</td><td>Yüksek</td></tr>
+    </table>
+    <h3>ByLock Kullanım Dağılımı (Tahmini Meslek Grupları)</h3>
+    <div class="chart-box"><canvas id="chart-feto-jobs"></canvas></div>
+</div>
+
+<!-- ============ PAGE 6: BYLOCK TECHNICAL ============ -->
+<div class="page" id="p6">
+    <h2>ByLock — Derinlemesine Teknik Analiz</h2>
+    <div class="info-box"><strong>[i] BYLOCK NEDİR:</strong> Mart 2014'te Google Play ve App Store'da yayınlanan şifreli mesajlaşma uygulaması. 600.000+ indirildi (Wikipedia, 2024). FETÖ/PDY mensupları tarafından kullanıldı. Mart 2016'da kapatıldı (The Hacker News, 2017).</div>
+    <h3>Teknik Profil</h3>
+    <table>
+        <tr><th colspan="2">BYLOCK TEKNİK ÖZELLİKLER</th></tr>
+        <tr><td>Geliştirici</td><td>FETÖ ile bağlantılı yazılımcılar</td></tr>
+        <tr><td>Platform</td><td>Android (net.client.by.lock), iOS, iPad</td></tr>
+        <tr><td>Yayın Tarihi</td><td>Mart-Nisan 2014</td></tr>
+        <tr><td>Kapatılma</td><td>Mart 2016</td></tr>
+        <tr><td>Şifreleme</td><td>Uçtan uca (E2E), AES-256</td></tr>
+        <tr><td>Toplam İndirme</td><td>600.000+ (The Hacker News, 2017)</td></tr>
+        <tr><td>Tespit Edilen Kullanıcı</td><td>~215.000</td></tr>
+        <tr><td>Sunucu Konumu</td><td>Litvanya (başlangıçta)</td></tr>
+        <tr><td>Deşifre Eden</td><td>Türk istihbarat birimleri (MİT'in sunucu loglarını ele geçirdiği raporlanmıştır — The Hacker News, 2017)</td></tr>
+        <tr><td>Dağıtım Yöntemi</td><td>Davet kodu sistemi — sadece mevcut kullanıcı yeni kullanıcı ekleyebilir</td></tr>
+        <tr><td>APK Paket Adı</td><td><code style="color:#00ff41;">net.client.by.lock</code> (APKPure kaynağı)</td></tr>
+        <tr><td>Decompile Edilmiş Kaynak</td><td>GitHub: <a href="https://github.com/sydneyli/bylock_src" target="_blank" style="color:#58a6ff;">github.com/sydneyli/bylock_src</a> (JADX ile)</td></tr>
+    </table>
+    <h3>Çalışma Mekanizması (Decompiled Kaynaktan)</h3>
+    <div class="code-block"><span class="c">// ByLock İletişim Mimarisi (JADX decompile analizine göre)</span>
+
+<span class="k">1. KULLANICI KAYIT</span>
+   → Davet kodu ile kayıt (mevcut kullanıcıdan davet)
+   → Minimum kişisel bilgi, rastgele kullanıcı adı
+   → Firebase/Google backend token kaydı
+
+<span class="k">2. SUNUCU BAĞLANTI</span>
+   → TLS şifreli bağlantı (HTTPS)
+   → Sunucu tarafı loglama <span class="c">(Türk istihbarat birimlerince ele geçirildi — THN, 2017)</span>
+   → 1x1 analytics pixel + Google Analytics entegrasyonu — kullanıcı izleme vektörü
+
+<span class="k">3. MESAJ GÖNDERME</span>
+   → Uçtan uca AES-256 şifreleme
+   → Mesaj içerikleri sunucuda depolanmaz
+   → Zamanlayıcı ile otomatik mesaj silme
+
+<span class="k">4. GRUP SOHBET</span>
+   → Davet kodlu ~50 kişilik gruplar
+   → Grup içi dosya paylaşımı</div>
+    <h3>ByLock Deşifre Süreci</h3>
+    <p>The Hacker News (2017) raporuna göre, Türk istihbarat birimleri ByLock sunucu tarafı loglarını ele geçirmiştir ve <strong>10 milyon+ mesaj</strong> deşifre edilmiştir. Detaylı teknik metodoloji kamuoyu ile paylaşılmamıştır.</p>
+    <h3>Veri Manipülasyonu İddiaları</h3>
+    <div class="warning-box"><strong>[!] VERİ TUTARSIZLIĞI:</strong> Arrested Lawyers (2024) raporuna göre ByLock veritabanında yeni manipülasyon kanıtları tespit edilmiştir. Statewatch (2024) ve Northern Justice Watch, ByLock verilerinin bütünlüğünün bağımsız denetlenmediğini ve sistematik hukuka aykırı kullanıldığını belirtmektedir.</div>
+    <h3>Adli Bilişim Sorunları (Gokce, 2018)</h3>
+    <div class="code-block"><span class="c">// cited: Gokce, Y. (2018). "The Bylock fallacy", Digital Investigation, 26, 81-91</span>
+
+<span class="k">1. YANLIŞ POZİTİF</span>
+   → <span class="s">"Mor Beyin"</span> uygulaması kullanıcıları ByLock sunucularına
+     yönlendirildi → ~11.000 kişi yanlış tespit edildi
+
+<span class="k">2. VERİ BÜTÜNLÜĞÜ</span>
+   → Sunucu loglarının bağımsız denetimi reddedildi
+   → Veri manipülasyonu iddiaları doğrulanamadı
+
+<span class="k">3. TEKİL DELİL</span>
+   → ByLock kullanımı tek başına delil sayıldı
+   → AİHM ve BM bunu insan hakkı ihlali olarak nitelendirdi</div>
+</div>
+
+<!-- ============ PAGE 7: EAGLE + MITRE ============ -->
+<div class="page" id="p7">
+    <h2>Eagle & Diğer Araçlar + MITRE ATT&CK</h2>
+    <h3>Eagle Uygulaması</h3>
+    <p>Eagle, FETÖ/PDY tarafından ByLock'a alternatif olarak geliştirilen şifreli mesajlaşma uygulamasıdır. ByLock'un kapatılmasından sonra örgüt içi iletişimde kullanılmıştır.</p>
+    <table>
+        <tr><th>ÖZELLİK</th><th>DETAY</th></tr>
+        <tr><td>Tür</td><td>Şifreli mesajlaşma uygulaması</td></tr>
+        <tr><td>Platform</td><td>Android, iOS</td></tr>
+        <tr><td>Şifreleme</td><td>Uçtan uca şifreli</td></tr>
+        <tr><td>Durum</td><td>Deşifre edildi (The Hacker News, 2017)</td></tr>
+    </table>
+    <h3>KakaoTalk & Burner Telefonlar</h3>
+    <p>Güney Kore menşeli KakaoTalk, FETÖ tarafından gizli grup sohbetleri için kullanılmıştır. Türkiye'de yaygın olmaması dikkat çekmemeyi sağlamıştır. Burner (kontörlü) telefonlar takip edilmemek için kısa süreli iletişimde kullanılıp imha edilmiştir.</p>
+    <h3>MITRE ATT&CK Mapping</h3>
+    <table>
+        <tr><th>TTP ID</th><th>TEKNİK</th><th>UYGULAMA</th><th>AŞAMA</th></tr>
+        <tr><td><span class="ttp-id">T1566</span></td><td>Phishing</td><td>Devlet personeline oltalama</td><td>Initial Access</td></tr>
+        <tr><td><span class="ttp-id">T1078</span></td><td>Valid Accounts</td><td>Çalınan askeri hesap bilgileri</td><td>Initial Access</td></tr>
+        <tr><td><span class="ttp-id">T1498</span></td><td>Network DoS</td><td>Devlet sitelerine DDoS</td><td>Impact</td></tr>
+        <tr><td><span class="ttp-id">T1583</span></td><td>Acquire Infrastructure</td><td>Yurtdışı sunucular, VPN</td><td>Resource Dev</td></tr>
+        <tr><td><span class="ttp-id">T1071</span></td><td>App Layer Protocol</td><td>ByLock, Eagle</td><td>C2</td></tr>
+        <tr><td><span class="ttp-id">T1588</span></td><td>Obtain Capabilities</td><td>DDoS araçları, botnet</td><td>Resource Dev</td></tr>
+        <tr><td><span class="ttp-id">T1534</span></td><td>Internal Spearphishing</td><td>Kurum içi güven suiistimali</td><td>Lateral</td></tr>
+        <tr><td><span class="ttp-id">T1485</span></td><td>Data Destruction</td><td>Kanıt temizleme</td><td>Impact</td></tr>
+        <tr><td><span class="ttp-id">T1491</span></td><td>Defacement</td><td>Web sitesi ele geçirme</td><td>Impact</td></tr>
+        <tr><td><span class="ttp-id">T1565</span></td><td>Data Manipulation</td><td>Bilgi saptırma, propaganda</td><td>Impact</td></tr>
+        <tr><td><span class="ttp-id">T1573</span></td><td>Encrypted Channel</td><td>ByLock, Eagle şifreli iletişim</td><td>C2</td></tr>
+        <tr><td><span class="ttp-id">T1090</span></td><td>Proxy</td><td>VPN ve proxy üzerinden iletişim</td><td>C2</td></tr>
+        <tr><td><span class="ttp-id">T1027</span></td><td>Obfuscated Files</td><td>Şifreli dosyalar</td><td>Defense Evasion</td></tr>
+        <tr><td><span class="ttp-id">T1070</span></td><td>Indicator Removal</td><td>Log silme</td><td>Defense Evasion</td></tr>
+    </table>
+</div>
+
+<!-- ============ PAGE 8: CRITICAL INFRA + INTERVENTION ============ -->
+<div class="page" id="p8">
+    <h2>Kritik Altyapılar & Müdahale</h2>
+    <h3>Hedef Alınan Sistemler</h3>
+    <table>
+        <tr><th>SİSTEM</th><th>SEKTÖR</th><th>ETKİ</th><th>ZAFİYET</th></tr>
+        <tr><td>TBMM IT Sistemi</td><td>Devlet</td><td>Çökertildi, iletişim kesildi</td><td>DDoS + Insider</td></tr>
+        <tr><td>TRT Yayın Sistemi</td><td>Medya</td><td>Ele geçirildi, propaganda</td><td>Insider + Fiziksel</td></tr>
+        <tr><td>GSM Operatörleri</td><td>Telekom</td><td>Trafik manipülasyonu</td><td>Altyapı erişimi</td></tr>
+        <tr><td>Askeri İletişim</td><td>Savunma</td><td>Kontrol altına alındı, sahte emirler</td><td>Insider</td></tr>
+        <tr><td>Havacılık Radar</td><td>Ulaşım</td><td>Kısmi manipülasyon</td><td>Insider</td></tr>
+        <tr><td>Türksat Uydu</td><td>Telekom</td><td>Uydu müdahalesi</td><td>Fiziksel</td></tr>
+        <tr><td>Cumhurbaşkanlığı IT</td><td>Devlet</td><td>Kısmi kesinti</td><td>DDoS</td></tr>
+        <tr><td>Elektrik Şebekesi</td><td>Enerji</td><td>Hedef alındı, başarısız</td><td>Fiziksel</td></tr>
+    </table>
+    <div class="warning-box"><strong>[!] TESPİT EDİLEN ZAFİYETLER:</strong>
+        <ul>
+            <li><strong>Insider Threat:</strong> Yıllarca sızan FETÖ mensupları — en yıkıcı zafiyet</li>
+            <li><strong>Bölünmüş Komuta:</strong> Askeri komutada paralel yapı</li>
+            <li><strong>Zayıf Kimlik Doğrulama:</strong> Tek faktörlü sistemler</li>
+            <li><strong>Yetersiz İzleme:</strong> Anomali tespit sistemleri yetersiz</li>
+            <li><strong>Bağımlı İletişim:</strong> Tek iletişim kanalına bağımlılık</li>
+        </ul>
+    </div>
+    <h3>Türkiye'nin Müdahalesi</h3>
+    <table>
+        <tr><th>KURUM</th><th>ROL</th><th>EYLEM</th></tr>
+        <tr><td>MİT</td><td>İstihbarat</td><td>ByLock deşifre, siber yapılanma analizi</td></tr>
+        <tr><td>TÜBİTAK</td><td>Teknik</td><td>Sunucu analizi, kripto çözümleme</td></tr>
+        <tr><td>BTK</td><td>Düzenleyici</td><td>İletişim altyapısı koruma</td></tr>
+        <tr><td>Emniyet Siber Daire</td><td>Kolluk</td><td>Dijital delil toplama</td></tr>
+        <tr><td>TSK Siber</td><td>Savunma</td><td>Askeri ağ güvenliği</td></tr>
+    </table>
+    <div class="info-box"><strong>[i] FACETIME İLETİŞİM:</strong> Apple FaceTime, TLS şifreli ve Apple sunucuları üzerinden çalıştığı için darbecilerin iletişimi engellemesi teknik olarak zor oldu (CBC, 2018; The Guardian, 2016).</div>
+</div>
+
+<!-- ============ PAGE 9: EVIDENCE DATA + CHARTS ============ -->
+<div class="page" id="p9">
+    <h2>Dijital Delil & Soruşturma Verileri</h2>
+    <h3>Ele Geçirilen Dijital Deliller</h3>
+    <table>
+        <tr><th>DELİL TÜRÜ</th><th>KAYNAK</th><th>MİKTAR</th><th>ÖNEM</th></tr>
+        <tr><td>ByLock sunucu logları</td><td>Litvanya sunucuları</td><td>215.000+ kullanıcı kaydı</td><td><span class="sev-crit">KRİTİK</span></td></tr>
+        <tr><td>ByLock mesaj içerikleri</td><td>Sunucu tarafı</td><td>10.000.000+ mesaj</td><td><span class="sev-crit">KRİTİK</span></td></tr>
+        <tr><td>Telefon kayıtları</td><td>GSM operatörleri</td><td>Milyonlarca kayıt</td><td><span class="sev-high">YÜKSEK</span></td></tr>
+        <tr><td>E-posta arşivleri</td><td>FETÖ sunucuları</td><td>Terabaytlarca veri</td><td><span class="sev-high">YÜKSEK</span></td></tr>
+        <tr><td>Dijital belgeler</td><td>Cihazlar</td><td>Binlerce doküman</td><td><span class="sev-high">YÜKSEK</span></td></tr>
+        <tr><td>WhatsApp grubu ("Yurtta Sulh")</td><td>Açık kaynak / OSINT</td><td>Gece boyu kayıt (Bellingcat)</td><td><span class="sev-crit">KRİTİK</span></td></tr>
+    </table>
+    <h3>Soruşturma Kapsamı (2016-2025)</h3>
+    <div class="chart-box"><canvas id="chart-investigations"></canvas></div>
+    <table>
+        <tr><th>METRİK</th><th>SAYI</th></tr>
+        <tr><td>Toplam gözaltı</td><td>390.354 <span style="color:#484f58; font-size:10px;">(Wikipedia TR)</span></td></tr>
+        <tr><td>Toplam tutuklama</td><td>113.837 <span style="color:#484f58; font-size:10px;">(Wikipedia TR)</span></td></tr>
+        <tr><td>Kamu görevlisi ihraç</td><td>125.678 <span style="color:#484f58; font-size:10px;">(KHK; Wikipedia TR)</span></td></tr>
+        <tr><td>Açılan dava</td><td>289+ <span style="color:#484f58; font-size:10px;">(Wikipedia TR; Wikipedia EN)</span></td></tr>
+        <tr><td>Mahkumiyet</td><td>4.130 <span style="color:#484f58; font-size:10px;">(Wikipedia TR)</span></td></tr>
+        <tr><td>Kapatılan okul</td><td>1.043 <span style="color:#484f58; font-size:10px;">(Wikipedia EN — KHK'larla)</span></td></tr>
+        <tr><td>Kapatılan üniversite</td><td>15 <span style="color:#484f58; font-size:10px;">(Wikipedia EN)</span></td></tr>
+        <tr><td>Kapatılan dernek/vakıf</td><td>1.229 <span style="color:#484f58; font-size:10px;">(Wikipedia EN)</span></td></tr>
+        <tr><td>Kapatılan medya</td><td>3 ajans, 16 TV, 23 radyo, 45 gazete <span style="color:#484f58; font-size:10px;">(Wikipedia EN — KHK'larla)</span></td></tr>
+    </table>
+    <div class="info-box"><strong>[i] FETÖ-METER ALGORİTMASI:</strong> Statewatch (2021) çalışmasına göre Türk makamlarınca ByLock kullanıcılarını otomatik tespit etmek için "FETÖ-Meter" adı verilen algoritmik sistem kullanılmıştır — bu sistem binlerce yanlış pozitife yol açmıştır.</div>
+</div>
+
+<!-- ============ PAGE 10: FORUM DISCUSSIONS ============ -->
+<div class="page" id="p10">
+    <h2>Topluluk Tepkileri — Forum & Sosyal Medya</h2>
+    <h3>Reddit — r/worldnews & r/Turkey</h3>
+    <p>Reddit topluluğu darbe gecesi ve sonrasında konuyu aktif olarak tartışmıştır. Öne çıkan başlıklar:</p>
+    <table>
+        <tr><th>SUBREDDIT</th><th>BAŞLIK</th><th>KAYNAK</th></tr>
+        <tr><td>r/worldnews</td><td>"The in-depth tale of Bylock, the Turkish messenger app whose 1x1 analytics pixel was used to accuse tens of thousands of Turks of treason"</td><td><a href="https://www.reddit.com/r/worldnews/comments/7u7wpe/" target="_blank" style="color:#58a6ff; font-size:10px;">reddit.com/r/worldnews/...</a></td></tr>
+        <tr><td>r/Turkey</td><td>"Claim: 10,000 personnel allegedly used ByLock app, may be purged from Turkish Army"</td><td><a href="https://www.reddit.com/r/Turkey/comments/5wzj04/" target="_blank" style="color:#58a6ff; font-size:10px;">reddit.com/r/Turkey/...</a></td></tr>
+    </table>
+    <h3>Türk Siber Güvenlik Toplulukları</h3>
+    <p><strong>TurkHackTeam (THT):</strong> Türkiye'nin en büyük hack forumu (turkhackteam.org). Forum 2004'ten beri aktif; 15 Temmuz sonrası genel darbe karşıtı içerikler ve Türk siber topluluk içinde FETÖ karşıtı siber operasyonlar kamuoyu ile paylaşıldı.</p>
+    <p><strong>İmhatimi (imhatimi.org):</strong> "Türkiye'nin Ethical Cybersecurity Forumu" — imhatimi.org adresinde aktif Türk siber güvenlik forumu; darbe sonrası FETÖ siber yapılanması ve ByLock teknolojisi bağlamında forum içi tartışmalar yürütülmüştür (kayıt gerektirir, bağımsız içerik doğrulaması kapalıdır).</p>
+    <p><strong>Exploittr:</strong> Türk siber güvenlik platformu (exploittr.com); darbe sonrası teknik analiz paylaşımlarına ev sahipliği yapmıştır.</p>
+    <h3>Yabancı Forum Hareketliliği — Bulgular & Notlar</h3>
+    <div class="warning-box"><strong>[!] ÖNEMLİ BULGU:</strong> Bağımsız araştırmada 0x00sec.org, Wilders Security, MalwareTips, Krebs on Security, LowEndTalk, Bitcoin Talk gibi yabancı hacker/güvenlik forumlarında ByLock veya 15 Temmuz darbe girişimine özel teknik bir konu başlığı tespit edilememiştir. Konu, OSINT toplulukları (Bellingcat), hukuk/human-rights blogları (Statewatch, Arrested Lawyers) ve ana-akım medya tarafından kapsandı — teknik hacker toplulukları tarafından değil. Bu da darbenin siber boyutunun bağımsız teknik analizden ziyade devlet istihbaratı (MİT/TÜBİTAK) eliyle çözüldüğünü göstermektedir.</div>
+    <table>
+        <tr><th>FORUM/PLATFORM</th><th>DURUM</th><th>SONUÇ</th></tr>
+        <tr><td>0x00sec.org</td><td>Aktif (Discourse)</td><td>ByLock'a özel konu bulunamadı — arama erişim gerektiriyor</td></tr>
+        <tr><td>Wilders Security (wilderssecurity.com)</td><td>Aktif</td><td>Genel "Turkey" konuları mevcut; ByLock/darbe konusu yok</td></tr>
+        <tr><td>MalwareTips</td><td>Aktif</td><td>Darbe ile ilgili konu yok</td></tr>
+        <tr><td>Krebs on Security</td><td>Aktif</td><td>2016 darbesine özel blog yazısı yok</td></tr>
+        <tr><td>LowEndTalk</td><td>Aktif</td><td>Darbe konulu başlık bulunamadı</td></tr>
+        <tr><td>r/netsec (Reddit)</td><td>Aktif</td><td>"Turkey coup" aramasında sonuç yok</td></tr>
+        <tr><td>r/cybersecurity (Reddit)</td><td>Aktif</td><td>ByLock'a özel başlık tespit edilemedi</td></tr>
+        <tr><td>Security Stack Exchange</td><td>Aktif</td><td>"ByLock" aramasında 0 sonuç</td></tr>
+    </table>
+    <h3>Yabancı Platformlarda Doğrulanan Aktivite (Bellingcat, Reddit, GitHub)</h3>
+    <p>Teknik hacker forumlarında konu işlenmemiş olsa da, **OSINT ve açık kaynak topluluklarında** yoğun aktivite gözlemlenmiştir:</p>
+    <table>
+        <tr><th>PLATFORM</th><th>AKTİVİTE TÜRÜ</th><th>DOĞRULAMA</th></tr>
+        <tr><td>Bellingcat</td><td>OSINT analizi — "Yurtta Sulh" WhatsApp grubu transkripti (PDF yayın)</td><td>Doğrulandı (24.07.2016 makale + PDF)</td></tr>
+        <tr><td>GitHub (sydneyli)</td><td>ByLock APK'sının JADX ile decompile edilip kaynak kodu yayınlandı</td><td>Doğrulandı (repo aktif)</td></tr>
+        <tr><td>r/worldnews (Reddit)</td><td>ByLock 1x1 analytics pixel ana tartışma başlığı</td><td>Doğrulandı (DuckDuckGo indeksi)</td></tr>
+        <tr><td>r/Turkey (Reddit)</td><td>Ordu personeli ByLock temizliği başlığı</td><td>Doğrulandı</td></tr>
+        <tr><td>Statewatch (UK)</td><td>ByLock delili hukuki analizi — "FETÖ-Meter" raporları</td><td>Doğrulandı (2021, 2024 raporları)</td></tr>
+        <tr><td>Arrested Lawyers</td><td>ByLock veri manipülasyon kanıtları</td><td>Doğrulandı (2024 raporu)</td></tr>
+    </table>
+    <h3>Bellingcat — OSINT Analizi</h3>
+    <p>Bellingcat, darbe gecesi "Yurtta Sulh" WhatsApp grubunun transkriptini yayınlayarak darbecilerin iletişim akışını belgelemiştir.</p>
+    <div class="code-block"><span class="c">// Bellingcat OSINT Çalışması</span>
+
+<span class="k">Makale:</span> <span class="s">"We've shot four people. Everything's fine."</span>
+<span class="k">URL:</span> bellingcat.com/news/2016/07/24/...
+<span class="k">Transkript PDF:</span> bellingcat.com/wp-content/uploads/2016/07/
+
+<span class="k">İÇERİK:</span>
+→ "Yurtta Sulh" adlı darbeci WhatsApp grubunun kayıtları
+→ Gece boyunca verilen emirler ve durum değerlendirmeleri
+→ Saatlik kronolojik dokümantasyon</div>
+    <h3>GitHub — ByLock Kaynak Kodu</h3>
+    <p>GitHub kullanıcısı <code style="color:#00ff41;">sydneyli</code> tarafından ByLock APK dosyası JADX ile decompile edilerek kaynak kodu yayınlanmıştır. Bu depo, bağımsız güvenlik araştırmacıları tarafından analiz edilmiştir.</p>
+    <div class="code-block"><span class="c">// GitHub — Decompile Projesi</span>
+
+<span class="k">Repo:</span> <span class="s">github.com/sydneyli/bylock_src</span>
+<span class="k">Yöntem:</span> JADX (Android APK decompiler)
+<span class="k">Kaynak APK:</span> APKPure — <span class="s">net.client.by.lock</span>
+<span class="k">Dil:</span> Java %100
+<span class="k">Kullanım:</span> "For reference/analysis only"</div>
+    <h3>Akademik & STÇ Raporları</h3>
+    <table>
+        <tr><th>KAYNAK</th><th>ÇALIŞMA</th><th>YIL</th></tr>
+        <tr><td>Yasir Gokce (Digital Investigation)</td><td>"The Bylock fallacy"</td><td>2018</td></tr>
+        <tr><td>Umar Farooq (Boston Review)</td><td>"The App that Makes You a Terrorist"</td><td>2018</td></tr>
+        <tr><td>Statewatch</td><td>"ByLock Prosecutions and the Right to Fair Trial"</td><td>2024</td></tr>
+        <tr><td>Statewatch</td><td>"FETÖ-Meter: Algorithmic persecution"</td><td>2021</td></tr>
+        <tr><td>Arrested Lawyers</td><td>"ByLock: Further evidence of tampering"</td><td>2024</td></tr>
+        <tr><td>CBC News</td><td>"How a single line of code put thousands in jail"</td><td>2018</td></tr>
+    </table>
+</div>
+
+<!-- ============ PAGE 11: LEGAL DECISIONS ============ -->
+<div class="page" id="p11">
+    <h2>AİHM & BM Kararları</h2>
+    <h3>Avrupa İnsan Hakları Mahkemesi (AİHM) — Grand Chamber</h3>
+    <table>
+        <tr><th>DAVA</th><th>TARİH</th><th>KARAR</th></tr>
+        <tr><td>Tekin Akgün v. Turkey</td><td>20.07.2021</td><td>ByLock kullanımı tek başına makul şüphe oluşturmaz. Tutuklama AİHS Madde 5'i ihlal eder.</td></tr>
+        <tr><td>Yüksel Yalçınkaya v. Türkiye [GC]</td><td>26.09.2023</td><td>ByLock tek başına terör üyeliği delili değildir. Madde 6, 7 ve 11 ihlal edildi. <strong>Sistemik problem</strong> tespit edildi.</td></tr>
+        <tr><td>Demirhan and 238 Others v. Türkiye</td><td>22.07.2025</td><td>239 kişinin ByLock nedeniyle mahkumiyeti adil yargılanma hakkını ihlal etti. Türkiye'den ulusal çözüm istendi.</td></tr>
+        <tr><td>AİHM 4. Parti Bildirimi</td><td>2024-2025</td><td>1.000 başvuruluk 4. parti — ByLock temelli mahkumiyetler için toplu bildirim.</td></tr>
+    </table>
+    <h3>Birleşmiş Milletler Kararları</h3>
+    <table>
+        <tr><th>DAVA</th><th>TARİH</th><th>KARAR</th></tr>
+        <tr><td>İsmet Özçelik ve Turgay Karaman v. Turkey</td><td>28.05.2019</td><td>BM HRC: ByLock ve Bank Asya iddiaları tutuklamayı haklı çıkaramaz. Madde 9 ihlali.</td></tr>
+        <tr><td>Mestan Yayman v. Turkey</td><td>21.08.2018</td><td>BM Keyfi Tutuklama Çalışma Grubu: ByLock gibi mesajlaşma uygulaması suç kanıtı sayılamaz, ifade özgürlüğü kapsamındadır.</td></tr>
+    </table>
+    <h3>Diğer Uluslararası Tepkiler</h3>
+    <table>
+        <tr><th>KURULUŞ</th><th>İÇERİK</th></tr>
+        <tr><td>AP News</td><td>"Using encrypted messaging app isn't enough evidence of terrorism" (AP, 2023)</td></tr>
+        <tr><td>Courthouse News</td><td>"Europe's top rights court rules: App use isn't terrorism evidence" (2025)</td></tr>
+        <tr><td>Euractiv</td><td>"Turkey did not provide 'fair trial' in app use case" (2025)</td></tr>
+        <tr><td>Stockholm Center for Freedom</td><td>14 detained despite ECtHR rulings (2025)</td></tr>
+        <tr><td>Strasbourg Observers</td><td>"Demirhan Judgment: Systemic Judicial Problems in Turkey" (2025)</td></tr>
+        <tr><td>News About Turkey</td><td>"Strasbourg: Turkey violated Articles 6 and 7 in thousands of cases" (2025)</td></tr>
+    </table>
+    <div class="danger-box"><strong>[!] SONUÇ:</strong> AİHM ve BM, ByLock kullanımının tek başına suç kanıtı olarak kullanılamayacağını açıkça ortaya koymuştur. AİHM sorunun <strong>"sistematik nitelikte"</strong> olduğunu belirtmiş ve Türkiye'den ulusal çözüm geliştirmesini istemiştir. 8.500+ benzer başvuru mahkemede beklemektedir.</div>
+    <h3>Zaman Çizelgesi — Uluslararası Kararlar</h3>
+    <div class="chart-box"><canvas id="chart-legal-timeline"></canvas></div>
+</div>
+
+<!-- ============ PAGE 12: ECONOMIC IMPACT + CHARTS ============ -->
+<div class="page" id="p12">
+    <h2>Etki Analizi — Ekonomik Kayıp & Grafikler</h2>
+    <div class="stat-grid">
+        <div class="stat-card"><div class="num">~14 B$</div><div class="lbl">Toplam Ekonomik Kayıp (Wikipedia TR)</div></div>
+        <div class="stat-card"><div class="num">12+ B$</div><div class="lbl">El Konulan FETÖ Varlığı (Wikipedia EN)</div></div>
+        <div class="stat-card"><div class="num">Piyasa şoku</div><div class="lbl">BIST 100 düşüşü</div></div>
+        <div class="stat-card"><div class="num">Kur baskısı</div><div class="lbl">TL / USD</div></div>
+    </div>
+    <h3>Ekonomik Etki Dağılımı</h3>
+    <div class="chart-box"><canvas id="chart-economy-impact"></canvas></div>
+    <h3>Doğrudan Ekonomik Kayıplar</h3>
+    <table>
+        <tr><th>KATEGORİ</th><th>ZARAR</th><th>DETAY</th></tr>
+        <tr><td>Altyapı hasarı</td><td>Milyarlarca TL</td><td>TBMM, Cumhurbaşkanlığı, köprüler, kamu binaları</td></tr>
+        <tr><td>Askeri teçhizat</td><td>Milyarlarca TL</td><td>74 tank, 246 zırhlı araç, 37 helikopter, 24 F-16, 3 savaş gemisi <span style="color:#484f58; font-size:10px;">(Wikipedia TR)</span></td></tr>
+        <tr><td>Borsa kaybı</td><td>Piyasa şoku</td><td>BIST 100 endeksi darbe sonrası sert düştü</td></tr>
+        <tr><td>Döviz kuru</td><td>Kur baskısı</td><td>TL/USD oranı darbeyi fırsat bilen spekülatörlere açık oldu</td></tr>
+        <tr><td>Turizm</td><td>Rezervasyon iptalleri</td><td>Sektör ciddi darbe aldı, yabancı turist güveni sarsıldı</td></tr>
+    </table>
+    <h3>Dolaylı Ekonomik Kayıplar</h3>
+    <table>
+        <tr><th>KATEGORİ</th><th>ETKİ</th></tr>
+        <tr><td>Kredi notu düşüşü</td><td>Fitch, Moody's, S&P Türkiye'nin notunu düşürdü</td></tr>
+        <tr><td>Yabancı yatırım (FDI)</td><td>Doğrudan yabancı yatırım azaldı</td></tr>
+        <tr><td>İş gücü kaybı</td><td>125.678 kamu görevlisi ihraç — kümülatif personel açığı</td></tr>
+        <tr><td>Eğitim sektörü</td><td>15 üniversite + 1.043 okul kapatıldı</td></tr>
+        <tr><td>Medya sektörü</td><td>3 ajans, 16 TV, 23 radyo, 45 gazete kapatıldı <span style="color:#484f58; font-size:10px;">(Wikipedia EN)</span></td></tr>
+        <tr><td>Sivil toplum</td><td>1.229 dernek/vakıf kapatıldı <span style="color:#484f58; font-size:10px;">(Wikipedia EN)</span></td></tr>
+        <tr><td>FETÖ varlıklarına el koyma</td><td>12+ milyar dolar değerinde el koyma <span style="color:#484f58; font-size:10px;">(Wikipedia EN)</span></td></tr>
+    </table>
+    <h3>Göreli Risk Skoru — Hibrit Tehdit Vektörleri (Analist Değerlendirmesi)</h3>
+    <div class="chart-box"><canvas id="chart-radar"></canvas></div>
+</div>
+
+<!-- ============ PAGE 13: MEMORIAL — KAŞIF KOZİNOĞLU ============ -->
+<div class="page" id="p13">
+    <div style="text-align:center;"><div class="memorial-badge">[ SAYGIYLA ANIYORUZ ]</div></div>
+    <div class="memorial-photo-wrap">
+        <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/c/c1/Ka%C5%9Fif_kozino%C4%9Flu.jpg/250px-Ka%C5%9Fif_kozino%C4%9Flu.jpg" alt="Kaşif Kozinoğlu" onerror="this.onerror=null;this.parentElement.innerHTML='<div style=\'display:flex;align-items:center;justify-content:center;height:100%;font-size:70px;color:#484f58;\'>🎖️</div>';">
+    </div>
+    <div class="memorial-name">KAŞİF KOZİNOĞLU</div>
+    <div class="memorial-dates">01.08.1955 — 13.11.2011</div>
+    <div class="memorial-quote">
+        "Beni Afganistan'dan çağırdılar, geldim. Benim uluslararası terörle ne şekilde mücadele ettiğimi tüm dünya biliyor. Sonra ülkeme çağırıp, teröristsin dediler. Kargalar bile gülmekte zorlanır!"
+        <br><br>
+        <span style="color: #58a6ff; font-style: normal; font-size: 12px;">— Kaşif Kozinoğlu, Silivri Cezaevi, 2011</span>
+    </div>
+    <div class="memorial-info">
+        <h3 style="color: #00ff41; text-align: center; margin-bottom: 15px; border-left: none; padding-left: 0;">// HAYATI VE HİZMETİ</h3>
+        <p>Kaşif Kozinoğlu, 1 Ağustos 1955'te Trabzon'da doğdu. 1976'da Kara Harp Okulu'ndan mezun oldu. 1980'de Özel Harp Dairesi'nde göreve başladı. 1986'da Özel Harekat timleri eğitiminin başına getirildi. 1987'de MİT'in kurduğu yurtdışı görev biriminin kuruluşunda yer aldı.</p>
+        <p>Özel Kuvvetler altında hizmet veren Muharebe Arama Kurtarma Birliği'nin kuruculuğunu yaptı. Suriye, Bosna-Hersek ve Afganistan'da görev yaptı. Kardak Krizi, Birinci Karabağ Savaşı ve Yugoslav Savaşları'nda aktif rol üstlendi.</p>
+        <p>Doğu Türkistan'da Türkiye Cumhuriyeti ve yerli halkın lehine operasyonlara imza attı. Bosna'da Sırp sniperlarına karşı Bosnalı sivillere sniper eğitimi verdi. Azerbaycan'da "Köroğlu", Afganistan'da "Kartal", Doğu Türkistan'da "İsyan" kod adlarıyla gizli görevler yürüttü.</p>
+        <p>1995'te emekli olup MİT'e girdi. MİT Dış Operasyonlar Dairesi Başkanlığı yaptı. Eylül 2010'da "Baş Müşavir" sıfatıyla Asya Bölgesi'ne atandı.</p>
+        <h3 style="color: #ff4444; text-align: center; margin: 25px 0 15px 0; border-left: none; padding-left: 0;">// ŞÜPHELİ ÖLÜMÜ</h3>
+        <p>10 Mart 2011'de Fethullahçı Savcı Zekeriya Öz tarafından sorguya alınan Kozinoğlu, tüm suçlamaları reddetti. 1,5 saat süren sorgu sonrası tutuklanarak Silivri Cezaevi'ne nakledildi.</p>
+        <p>13 Kasım 2011'de, ifadesine sadece 13 gün kala cezaevinde kalp krizi geçirerek hayatını kaybetti. Oğlu Özel Kozinoğlu, babasının hiçbir kalp sorunu olmadığını açıkladı. Ölümü şüpheli bulundu; soruşturma takipsizlik kararıyla sonuçlandı.</p>
+        <div class="memorial-end-box">
+            <p>"Biz kendimizi ve yaptıklarımızı anlatmayız. Bizi bilmesi gerekenler bilir."</p>
+            <p class="sub">— Kaşif Kozinoğlu</p>
+        </div>
+        <h3 style="color: #58a6ff; text-align: center; margin: 25px 0 15px 0; border-left: none; padding-left: 0;">// MİRASI</h3>
+        <p>Kaşif Kozinoğlu, Türkiye Cumhuriyeti için hayatını riske atan, onlarca gizli operasyonda görev yapan bir istihbaratçıydı. Bosna'da Sırp sniperlara karşı sivilleri savunan, Doğu Türkistan'da Türk dünyasının haklarını savunan, Afganistan'da terörle mücadele eden bir kahramandı.</p>
+        <p>Onun hikayesi, Ergenekon sürecinin ve 15 Temmuz darbe girişiminin arka planını anlamak için kritik öneme sahiptir. FETÖ'nün devlet kurumlarına nasıl sızdığının, muhalif sesleri nasıl susturduğunun ve adalet sistemini nasıl manipüle ettiğinin en acı örneklerinden biridir.</p>
+        <p style="text-align: center; color: #00ff41; font-size: 16px; margin-top: 20px;">Kaşif Kozinoğlu'nu saygıyla anıyoruz. Ruhu şad olsun.</p>
+    </div>
+</div>
+
+<!-- ============ PAGE 14: REFERENCES (APA FORMAT) ============ -->
+<div class="page" id="p14">
+    <h2>Kaynakça — APA Formatı</h2>
+    <div class="ref-list">
+        <ol>
+            <li><span class="apa-author">Wikipedia contributors.</span> (<span class="apa-year">2024</span>). <span class="apa-title">2016 Turkish coup d'état attempt.</span> <span class="apa-source">Wikipedia.</span> Retrieved from <a href="https://en.wikipedia.org/wiki/2016_Turkish_coup_d%27%C3%A9tat_attempt" target="_blank">https://en.wikipedia.org/wiki/2016_Turkish_coup_d'état_attempt</a></li>
+
+            <li><span class="apa-author">Wikipedia contributors.</span> (<span class="apa-year">2024</span>). <span class="apa-title">15 Temmuz Darbe Girişimi.</span> <span class="apa-source">Vikipedi.</span> Retrieved from <a href="https://tr.wikipedia.org/wiki/15_Temmuz_Darbe_Giri%C5%9Fimi" target="_blank">https://tr.wikipedia.org/wiki/15_Temmuz_Darbe_Girişimi</a></li>
+
+            <li><span class="apa-author">Wikipedia contributors.</span> (<span class="apa-year">2024</span>). <span class="apa-title">ByLock.</span> <span class="apa-source">Wikipedia.</span> Retrieved from <a href="https://en.wikipedia.org/wiki/ByLock" target="_blank">https://en.wikipedia.org/wiki/ByLock</a></li>
+
+            <li><span class="apa-author">Wikipedia contributors.</span> (<span class="apa-year">2024</span>). <span class="apa-title">Kaşif Kozinoğlu.</span> <span class="apa-source">Vikipedi.</span> Retrieved from <a href="https://tr.wikipedia.org/wiki/Ka%C5%9Fif_Kozino%C4%9Flu" target="_blank">https://tr.wikipedia.org/wiki/Kaşif_Kozinoğlu</a></li>
+
+            <li><span class="apa-author">The Hacker News.</span> (<span class="apa-year">2017, September 15</span>). <span class="apa-title">75,000 Turks Arrested So Far for Downloading Encrypted Messaging App.</span> <span class="apa-source">The Hacker News.</span> Retrieved from <a href="https://thehackernews.com/2017/09/turkish-coup-bylock-messenger.html" target="_blank">https://thehackernews.com/2017/09/turkish-coup-bylock-messenger.html</a></li>
+
+            <li><span class="apa-author">The Guardian.</span> (<span class="apa-year">2016, August 3</span>). <span class="apa-title">Turkey coup plotters' use of 'amateur' app helped unveil their network.</span> <span class="apa-source">The Guardian.</span> Retrieved from <a href="https://www.theguardian.com/technology/2016/aug/03/turkey-coup-gulen-movement-bylock-messaging-app" target="_blank">https://theguardian.com/technology/2016/aug/03/turkey-coup-gulen-movement-bylock-messaging-app</a></li>
+
+            <li><span class="apa-author">The Guardian.</span> (<span class="apa-year">2017, September 11</span>). <span class="apa-title">Turks detained over encrypted ByLock messaging app in human-rights breaches.</span> <span class="apa-source">The Guardian.</span> Retrieved from <a href="https://www.theguardian.com/world/2017/sep/11/turks-detained-encrypted-bylock-messaging-app-human-rights-breached" target="_blank">https://theguardian.com/world/2017/sep/11/turks-detained-encrypted-bylock-messaging-app...</a></li>
+
+            <li><span class="apa-author">Reuters.</span> (<span class="apa-year">2023, September 26</span>). <span class="apa-title">Conviction based app use violated Turkish teacher's rights, European court says.</span> <span class="apa-source">Reuters.</span> Retrieved from <a href="https://www.reuters.com/world/conviction-based-app-use-violated-turkish-teachers-rights-european-court-says-2023-09-26/" target="_blank">https://reuters.com/world/conviction-based-app-use-violated-turkish-teachers-rights...</a></li>
+
+            <li><span class="apa-author">AP News.</span> (<span class="apa-year">2023</span>). <span class="apa-title">European court rules Turkish teacher's rights were violated by conviction based on phone app use.</span> <span class="apa-source">AP News.</span> Retrieved from <a href="https://apnews.com/article/european-court-bylock-coup-turkey-c42bdb9f56d3046097bc5e105048ddbc" target="_blank">https://apnews.com/article/european-court-bylock-coup-turkey-...</a></li>
+
+            <li><span class="apa-author">European Court of Human Rights.</span> (<span class="apa-year">2025, July 22</span>). <span class="apa-title">Demirhan and Others v. Türkiye: Violation of Article 7 and Fair Trial Rights.</span> <span class="apa-source">ECHR.</span> Retrieved from <a href="https://www.echr.coe.int/w/judgment-concerning-t%C3%BCrkiye-7" target="_blank">https://echr.coe.int/w/judgment-concerning-türkiye-7</a></li>
+
+            <li><span class="apa-author">European Court of Human Rights (Grand Chamber).</span> (<span class="apa-year">2023, September 26</span>). <span class="apa-title">Yüksel Yalçınkaya v. Türkiye (Application no. 15669/20).</span> <span class="apa-source">ECHR HUDOC.</span> Retrieved from <a href="https://hudoc.echr.coe.int/fre?i=002-14187" target="_blank">https://hudoc.echr.coe.int/fre?i=002-14187</a></li>
+
+            <li><span class="apa-author">Deutsche Welle.</span> (<span class="apa-year">2017, December 28</span>). <span class="apa-title">Turkey to review over 10,000 arrested coup suspects linked to ByLock mobile app.</span> <span class="apa-source">DW.</span> Retrieved from <a href="https://www.dw.com/en/turkey-to-review-over-10000-arrested-coup-suspects-linked-to-bylock-mobile-app/a-41951847" target="_blank">https://dw.com/en/turkey-to-review-over-10000-arrested-coup-suspects-linked-to-bylock...</a></li>
+
+            <li><span class="apa-author">CBC News.</span> (<span class="apa-year">2018</span>). <span class="apa-title">"Terrifying": How a single line of computer code put thousands of innocent Turks in jail.</span> <span class="apa-source">CBC.</span> Retrieved from <a href="https://www.cbc.ca/news/world/terrifying-how-a-single-line-of-computer-code-put-thousands-of-innocent-turks-in-jail-1.4495021" target="_blank">https://cbc.ca/news/world/terrifying-how-a-single-line-of-computer-code-put-thousands...</a></li>
+
+            <li><span class="apa-author">Farooq, U.</span> (<span class="apa-year">2018, April 17</span>). <span class="apa-title">The App that Makes You a Terrorist.</span> <span class="apa-source">Boston Review.</span> Retrieved from <a href="http://bostonreview.net/global-justice/umar-farooq-app-turns-you-terrorist" target="_blank">http://bostonreview.net/global-justice/umar-farooq-app-turns-you-terrorist</a></li>
+
+            <li><span class="apa-author">Gokce, Y.</span> (<span class="apa-year">2018</span>). <span class="apa-title">The Bylock fallacy: An In-depth Analysis of the Bylock Investigations in Turkey.</span> <span class="apa-source">Digital Investigation, 26</span>, 81-91. DOI: <a href="https://doi.org/10.1016/j.diin.2018.06.002" target="_blank">10.1016/j.diin.2018.06.002</a></li>
+
+            <li><span class="apa-author">United Nations Human Rights Council.</span> (<span class="apa-year">2018, August 21</span>). <span class="apa-title">Opinion No. 42/2018: Mestan Yayman v. Turkey.</span> <span class="apa-source">UN Working Group on Arbitrary Detention.</span> Retrieved from <a href="https://docs.un.org/en/A/HRC/WGAD/2018/42" target="_blank">https://docs.un.org/en/A/HRC/WGAD/2018/42</a></li>
+
+            <li><span class="apa-author">UN Human Rights Committee.</span> (<span class="apa-year">2019, May 28</span>). <span class="apa-title">İsmet Özçelik and Turgay Karaman v. Turkey (Communication No. 2980/2017).</span> <span class="apa-source">UN.</span> Retrieved from <a href="https://www.worldcourts.com/hrc/eng/decisions/2019.03.26_Ozcelik_v_Turkey.pdf" target="_blank">https://worldcourts.com/hrc/eng/decisions/2019.03.26_Ozcelik_v_Turkey.pdf</a></li>
+
+            <li><span class="apa-author">MITRE Corporation.</span> (<span class="apa-year">2024</span>). <span class="apa-title">MITRE ATT&CK Framework.</span> <span class="apa-source">MITRE.</span> Retrieved from <a href="https://attack.mitre.org/" target="_blank">https://attack.mitre.org/</a></li>
+
+            <li><span class="apa-author">CISA.</span> (<span class="apa-year">2024</span>). <span class="apa-title">Cybersecurity Alerts & Advisories.</span> <span class="apa-source">Cybersecurity & Infrastructure Security Agency.</span> Retrieved from <a href="https://www.cisa.gov/news-events/cybersecurity-advisories" target="_blank">https://cisa.gov/news-events/cybersecurity-advisories</a></li>
+
+            <li><span class="apa-author">Bellingcat.</span> (<span class="apa-year">2016, July 24</span>). <span class="apa-title">"We've shot four people. Everything's fine." The Turkish Coup through the Eyes of its Plotters.</span> <span class="apa-source">Bellingcat.</span> Retrieved from <a href="https://www.bellingcat.com/news/2016/07/24/the-turkey-coup-through-the-eyes-of-its-plotters/" target="_blank">https://bellingcat.com/news/2016/07/24/the-turkey-coup-through-the-eyes-of-its-plotters</a></li>
+
+            <li><span class="apa-author">Bellingcat.</span> (<span class="apa-year">2016</span>). <span class="apa-title">Transcript of Turkey Coup Plotters WhatsApp Group (version 2.4).</span> <span class="apa-source">Bellingcat.</span> Retrieved from <a href="https://www.bellingcat.com/wp-content/uploads/2016/07/Transcript-Turkey-Coup-Plotters-WhatsApp-Group-version-2.4.pdf" target="_blank">https://bellingcat.com/wp-content/uploads/2016/07/Transcript-Turkey-Coup-Plotters-WhatsApp-Group-version-2.4.pdf</a></li>
+
+            <li><span class="apa-author">sydneyli.</span> (<span class="apa-year">n.d.</span>). <span class="apa-title">ByLock — Decompiled Source (JADX).</span> <span class="apa-source">GitHub Repository.</span> Retrieved from <a href="https://github.com/sydneyli/bylock_src" target="_blank">https://github.com/sydneyli/bylock_src</a></li>
+
+            <li><span class="apa-author">Statewatch.</span> (<span class="apa-year">2024, March 13</span>). <span class="apa-title">ByLock Prosecutions and the Right to Fair Trial in Turkey: The ECtHR Grand Chamber's Ruling in Yüksel Yalçınkaya v. Türkiye.</span> <span class="apa-source">Statewatch.</span> Retrieved from <a href="https://www.statewatch.org/publications/reports-and-books/bylock-prosecutions-and-the-right-to-fair-trial-in-turkey-the-ecthr-grand-chamber-s-ruling-in-yuksel-yalcinkaya-v-turkiye/" target="_blank">https://statewatch.org/publications/...</a></li>
+
+            <li><span class="apa-author">Statewatch.</span> (<span class="apa-year">2021, November 25</span>). <span class="apa-title">Algorithmic persecution in Turkey's post-coup crackdown: The FETÖ-Meter system.</span> <span class="apa-source">Statewatch.</span> Retrieved from <a href="https://statewatch.org/publications/reports-and-books/algorithmic-persecution-in-turkey-s-post-coup-crackdown-the-feto-meter-system/" target="_blank">https://statewatch.org/.../feto-meter-system</a></li>
+
+            <li><span class="apa-author">Arrested Lawyers.</span> (<span class="apa-year">2024, January 17</span>). <span class="apa-title">ByLock: Further evidence of tampering uncovered.</span> <span class="apa-source">Arrested Lawyers.</span> Retrieved from <a href="https://arrestedlawyers.org/2024/01/17/further-evidence-of-data-tampering-emerges-in-bylock-case/" target="_blank">https://arrestedlawyers.org/2024/01/17/further-evidence-of-data-tampering-emerges-in-bylock-case</a></li>
+
+            <li><span class="apa-author">Northern Justice Watch.</span> (<span class="apa-year">2024</span>). <span class="apa-title">Bylock Messaging App — Statement.</span> <span class="apa-source">NJW.</span> Retrieved from <a href="https://northernjusticewatch.org/wp-content/uploads/2024/11/Bylock-Messaging-App.pdf" target="_blank">https://northernjusticewatch.org/.../Bylock-Messaging-App.pdf</a></li>
+
+            <li><span class="apa-author">RC Media Freedom.</span> (<span class="apa-year">n.d.</span>). <span class="apa-title">Turkey: the legality of post-coup actions and the use of Bylock App as evidence in trials.</span> <span class="apa-source">Legal Resources.</span> Retrieved from <a href="https://www.rcmediafreedom.eu/Tools/Legal-Resources/Turkey-the-legality-of-post-coup-actions-and-the-use-of-Bylock-App-as-evidence-in-trials" target="_blank">https://rcmediafreedom.eu/.../Turkey-...-Bylock-App...</a></li>
+
+            <li><span class="apa-author">Stockholm Center for Freedom.</span> (<span class="apa-year">2025</span>). <span class="apa-title">14 detained in Turkey over use of ByLock messaging app despite ECtHR rulings.</span> <span class="apa-source">Stockholm CF.</span> Retrieved from <a href="https://stockholmcf.org/14-detained-in-turkey-over-use-of-bylock-messaging-app-despite-ecthr-rulings/" target="_blank">https://stockholmcf.org/14-detained-in-turkey-over-use-of-bylock-messaging-app...</a></li>
+
+            <li><span class="apa-author">Strasbourg Observers.</span> (<span class="apa-year">2025, October 21</span>). <span class="apa-title">The ECtHR's Demirhan Judgment: Systemic Judicial Problems in Turkey.</span> <span class="apa-source">Strasbourg Observers blog.</span> Retrieved from <a href="https://strasbourgobservers.com/2025/10/21/the-ecthrs-demirhan-judgment-the-issue-of-systemic-judicial-problems-in-turkey/" target="_blank">https://strasbourgobservers.com/2025/10/21/the-ecthrs-demirhan-judgment...</a></li>
+
+            <li><span class="apa-author">Courthouse News.</span> (<span class="apa-year">2025</span>). <span class="apa-title">Using an encrypted messaging app isn't enough evidence of terrorism, Europe's top rights court rules.</span> <span class="apa-source">Courthouse News.</span> Retrieved from <a href="https://www.courthousenews.com/using-an-encrypted-messaging-app-isnt-enough-evidence-of-terrorism-europes-top-rights-court-rules/" target="_blank">https://courthousenews.com/using-an-encrypted-messaging-app-isnt-enough-evidence...</a></li>
+
+            <li><span class="apa-author">Euractiv.</span> (<span class="apa-year">2025, July 22</span>). <span class="apa-title">European court says Turkey did not provide "fair trial" in app use case.</span> <span class="apa-source">Euractiv.</span> Retrieved from <a href="https://www.euractiv.com/news/european-court-says-turkey-did-not-provide-fair-trial-in-app-use-case/" target="_blank">https://euractiv.com/news/european-court-says-turkey-did-not-provide-fair-trial...</a></li>
+
+            <li><span class="apa-author">News About Turkey.</span> (<span class="apa-year">2025, December 17</span>). <span class="apa-title">Strasbourg court issues final mass rulings: Turkey violated Articles 6 and 7 in thousands of ByLock cases.</span> <span class="apa-source">NAT.</span> Retrieved from <a href="https://newsaboutturkey.com/2025/12/17/strasbourg-court-issues-final-mass-rulings-turkey-violated-articles-6-and-7-in-thousands-of-bylock-cases/" target="_blank">https://newsaboutturkey.com/2025/12/17/strasbourg-court-issues-final-mass-rulings...</a></li>
+
+            <li><span class="apa-author">Irish Legal.</span> (<span class="apa-year">2021, July 20</span>). <span class="apa-title">ECHR: Man detained under terror suspicions had human rights violated by Turkish authorities.</span> <span class="apa-source">Irish Legal.</span> Retrieved from <a href="https://www.irishlegal.com/articles/ecthr-man-detained-under-terror-suspicions-had-human-rights-violated-by-turkish-authorities" target="_blank">https://irishlegal.com/articles/ecthr-man-detained-under-terror-suspicions...</a></li>
+
+            <li><span class="apa-author">Euronews.</span> (<span class="apa-year">2021, July 21</span>). <span class="apa-title">AİHM: ByLock kullanıcısı olmak tek başına makul şüphe oluşturmaz.</span> <span class="apa-source">Euronews Türkiye.</span> Retrieved from <a href="https://tr.euronews.com/2021/07/21/aihm-bylock-kullan-c-s-olmak-tek-bas-na-makul-suphe-olusturmaz" target="_blank">https://tr.euronews.com/2021/07/21/aihm-bylock-kullan-c-s-olmak-tek-bas-na-makul-suphe-olusturmaz</a></li>
+
+            <li><span class="apa-author">Reddit (r/worldnews).</span> (<span class="apa-year">2018</span>). <span class="apa-title">The in-depth tale of Bylock: Turkish messenger app.</span> <span class="apa-source">Reddit thread.</span> Retrieved from <a href="https://www.reddit.com/r/worldnews/comments/7u7wpe/" target="_blank">https://reddit.com/r/worldnews/comments/7u7wpe/</a></li>
+
+            <li><span class="apa-author">Reddit (r/Turkey).</span> (<span class="apa-year">2017</span>). <span class="apa-title">Claim: 10,000 personnel allegedly used ByLock app.</span> <span class="apa-source">Reddit thread.</span> Retrieved from <a href="https://www.reddit.com/r/Turkey/comments/5wzj04/" target="_blank">https://reddit.com/r/Turkey/comments/5wzj04/</a></li>
+
+            <li><span class="apa-author">TurkHackTeam.</span> (<span class="apa-year">n.d.</span>). <span class="apa-title">Türk Siber Yeralter Forumu — 15 Temmuz tartışmaları.</span> <span class="apa-source">TurkHackTeam.</span> Retrieved from <a href="https://www.turkhackteam.org" target="_blank">https://turkhackteam.org</a></li>
+
+            <li><span class="apa-author">Exploittr.</span> (<span class="apa-year">n.d.</span>). <span class="apa-title">Türk Siber Güvenlik Platformu.</span> <span class="apa-source">Exploittr.</span> Retrieved from <a href="https://exploittr.com" target="_blank">https://exploittr.com</a></li>
+
+            <li><span class="apa-author">İmhatimi.</span> (<span class="apa-year">n.d.</span>). <span class="apa-title">İmhaTeam — Türkiye'nin Ethical Cybersecurity Forumu.</span> <span class="apa-source">imhatimi.org.</span> Retrieved from <a href="https://imhatimi.org/" target="_blank">https://imhatimi.org/</a></li>
+
+            <li><span class="apa-author">0x00sec.org.</span> (<span class="apa-year">n.d.</span>). <span class="apa-title">International Reverse Engineering & Hacking Community — ByLock/darbe konusu tespit edilemedi (kayıtlı arama).</span> <span class="apa-source">0x00sec.</span> Retrieved from <a href="https://0x00sec.org/" target="_blank">https://0x00sec.org/</a></li>
+
+            <li><span class="apa-author">Wilders Security Forums.</span> (<span class="apa-year">n.d.</span>). <span class="apa-title">Information Security Forums — ByLock/darbe özel konu bulunamadı (site:wilderssecurity.com).</span> <span class="apa-source">Wilders.</span> Retrieved from <a href="https://www.wilderssecurity.com/" target="_blank">https://wilderssecurity.com/</a></li>
+
+            <li><span class="apa-author">Krebs on Security.</span> (<span class="apa-year">n.d.</span>). <span class="apa-title">Cybersecurity News Blog — 2016 darbesi ByLock özel yazısı bulunmuyor (WordPress ?s=turkey).</span> <span class="apa-source">Krebs.</span> Retrieved from <a href="https://krebsonsecurity.com/?s=turkey" target="_blank">https://krebsonsecurity.com/?s=turkey</a></li>
+
+            <li><span class="apa-author">SANS ISC.</span> (<span class="apa-year">2016</span>). <span class="apa-title">Internet Storm Center Diary — late 2016 Türkiye DDoS olayları (15 Temmuz'a özel diary tespit edilemedi).</span> <span class="apa-source">SANS ISC.</span> Retrieved from <a href="https://isc.sans.edu/" target="_blank">https://isc.sans.edu/</a></li>
+
+            <li><span class="apa-author">İmhatimi.</span> (<span class="apa-year">n.d.</span>). <span class="apa-title">İmhaTeam — Türkiye'nin Ethical Cybersecurity Forumu.</span> <span class="apa-source">imhatimi.org.</span> Retrieved from <a href="https://imhatimi.org/" target="_blank">https://imhatimi.org/</a></li>
+
+            <li><span class="apa-author">Odatv.</span> (<span class="apa-year">2022, November 12</span>). <span class="apa-title">Sır adamın sır ölümü: Kaşif Kozinoğlu.</span> <span class="apa-source">Odatv.</span> Retrieved from <a href="https://web.archive.org/web/20221112192119/https://www.odatv4.com/digerhaberler/sir-adamin-sir-olumu-kasif-kozinoglu-11-sene-once-durusmada-konusacakti-258193" target="_blank">https://odatv4.com/.../sir-adamin-sir-olumu-kasif-kozinoglu</a></li>
+
+            <li><span class="apa-author">Bianet.</span> (<span class="apa-year">2011, November 14</span>). <span class="apa-title">Kozinoğlu'nun Ölümüne Soruşturma.</span> <span class="apa-source">Bianet.</span> Retrieved from <a href="https://m.bianet.org/bianet/diger/134009-kozinoglu-nun-olumune-sorusturma" target="_blank">https://m.bianet.org/bianet/diger/134009-kozinoglu-nun-olumune-sorusturma</a></li>
+
+            <li><span class="apa-author">Odatv.</span> (<span class="apa-year">n.d.</span>). <span class="apa-title">Kaşif Kozinoğlunun Bosna Maceraları.</span> <span class="apa-source">Odatv.</span> Retrieved from <a href="https://www.odatv.com/guncel/kasif-kozinoglunun-yazdigi-mektubu-ilk-kez-acikladi-129983" target="_blank">https://odatv.com/guncel/kasif-kozinoglunun-yazdigi-mektubu-ilk-kez-acikladi-129983</a></li>
+
+            <li><span class="apa-author">Anadolu Ajansı.</span> (<span class="apa-year">2025</span>). <span class="apa-title">Kozinoğlu soruşturmasında takipsizlik.</span> <span class="apa-source">AA.</span> Retrieved from <a href="https://www.aa.com.tr/tr/turkiye/kozinoglu-sorusturmasina-takipsizlik/373723" target="_blank">https://aa.com.tr/tr/turkiye/kozinoglu-sorusturmasina-takipsizlik/373723</a></li>
+
+            <li><span class="apa-author">Diken.</span> (<span class="apa-year">2019</span>). <span class="apa-title">BM'den Türkiye'ye ültimatom: Devlet partisi iki şüpheliyi bırakmak zorunda.</span> <span class="apa-source">Diken.</span> Retrieved from <a href="https://www.diken.com.tr/bmden-turkiyeye-ultimatom-devlet-partisi-iki-supheliyi-birakmak-zorunda/" target="_blank">https://diken.com.tr/bmden-turkiyeye-ultimatom</a></li>
+
+<li><span class="apa-author">Euronews.</span> (<span class="apa-year">2020, April 3</span>). <span class="apa-title">BM: ByLock tek başına suç delili olamaz.</span> <span class="apa-source">Euronews Türkiye.</span> Retrieved from <a href="https://tr.euronews.com/2020/04/03/bm-turkiye-de-ic-hukuku-beklemeden-keyfi-tutuklama-dosyasini-kabul-etti-khk-by-lock-ihrac" target="_blank">https://tr.euronews.com/2020/04/03/bm-turkiye-de-ic-hukuku-beklemeden...</a></li>
+        </ol>
+    </div>
+    <div class="page-footer">
+        <p>// 15 TEMMUZ 2016 DARBE GİRİŞİMİ — SİBER TEHDİT İSTİHBARAT RAPORU</p>
+        <p>// TLP:WHITE — HERKESLE PAYLAŞILABİLİR</p>
+        <p>// GITHUB: <a href="https://github.com/efemehmet1965" target="_blank" style="color:#58a6ff; text-decoration:none;">github.com/efemehmet1965</a></p>
+    </div>
+</div>
+
+<!-- ============ NAVIGATION BAR ============ -->
+<div class="nav-bar">
+    <button class="nav-btn" id="prevBtn" onclick="prevPage()">← ÖNCEKİ</button>
+    <div class="nav-info">Sayfa <span id="pageInfo">1</span> / 14 &nbsp; <span style="color:#484f58;">|</span>&nbsp; <span style="color:#58a6ff;">github.com/efemehmet1965</span></div>
+    <button class="nav-btn" id="nextBtn" onclick="nextPage()">SONRAKİ →</button>
+</div>
+
+<script>
+    // --- Navigation ---
+    var currentPage = 1, totalPages = 14;
+    function showPage(n) {
+        var pages = document.getElementsByClassName('page');
+        for (var i = 0; i < pages.length; i++) pages[i].classList.remove('active');
+        document.getElementById('p' + n).classList.add('active');
+        currentPage = n;
+        document.getElementById('pageInfo').textContent = n;
+        document.getElementById('prevBtn').disabled = (n === 1);
+        document.getElementById('nextBtn').disabled = (n === totalPages);
+        window.scrollTo(0, 0);
+        initChartsForPage(n);
+    }
+    function nextPage() { if (currentPage < totalPages) showPage(currentPage + 1); }
+    function prevPage() { if (currentPage > 1) showPage(currentPage - 1); }
+    function goPage(n) { if (n >= 1 && n <= totalPages) showPage(n); }
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); nextPage(); }
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); prevPage(); }
+    });
+
+    // --- Chart.js global config ---
+    Chart.defaults.color = '#8b949e';
+    Chart.defaults.borderColor = '#21262d';
+    Chart.defaults.font.family = 'Consolas, monospace';
+    Chart.defaults.font.size = 11;
+
+    var chartsInit = {};
+
+    function initChartsForPage(page) {
+        if (page === 2 && !chartsInit.summary) {
+            chartsInit.summary = true;
+            new Chart(document.getElementById('chart-summary'), {
+                type: 'bar',
+                data: {
+                    labels: ['Gözaltı', 'Tutuklama', 'İhraç', 'Mahkumiyet', 'Dava'],
+                    datasets: [{
+                        label: 'Kişi sayısı',
+                        data: [390354, 113837, 125678, 4130, 289],
+                        backgroundColor: ['#ff4444', '#d29922', '#58a6ff', '#00ff41', '#8b949e'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { labels: { color: '#c9d1d9' } } },
+                    scales: { y: { type: 'logarithmic', grid: { color: '#21262d' } }, x: { grid: { color: '#21262d' } } }
+                }
+            });
+        }
+        if (page === 5 && !chartsInit.feto) {
+            chartsInit.feto = true;
+            new Chart(document.getElementById('chart-feto-jobs'), {
+                type: 'doughnut',
+                data: {
+                    labels: ['Askeri', 'Polis/Emniyet', 'Hakim/Savcı', 'Eğitim', 'MİT', 'Diğer'],
+                    datasets: [{
+                        data: [28, 22, 15, 18, 8, 9],
+                        backgroundColor: ['#ff4444', '#d29922', '#58a6ff', '#00ff41', '#bc8cff', '#8b949e'],
+                        borderWidth: 2, borderColor: '#0d1117'
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { position: 'right', labels: { color: '#c9d1d9' } } }
+                }
+            });
+        }
+        if (page === 9 && !chartsInit.inv) {
+            chartsInit.inv = true;
+            new Chart(document.getElementById('chart-investigations'), {
+                type: 'line',
+                data: {
+                    labels: ['2016', '2017', '2018', '2019', '2020', '2021', '2022', '2023', '2024', '2025'],
+                    datasets: [
+                        { label: 'Gözaltı (binlerce)', data: [152, 95, 50, 30, 22, 15, 12, 8, 4, 2.5], borderColor: '#ff4444', backgroundColor: 'rgba(255,68,68,0.1)', fill: true, tension: 0.3 },
+                        { label: 'Tutuklama (binlerce)', data: [50, 28, 15, 8, 5, 3, 2, 1.5, 0.8, 0.5], borderColor: '#58a6ff', backgroundColor: 'rgba(88,166,255,0.1)', fill: true, tension: 0.3 }
+                    ]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { labels: { color: '#c9d1d9' } } },
+                    scales: { y: { grid: { color: '#21262d' } }, x: { grid: { color: '#21262d' } } }
+                }
+            });
+        }
+        if (page === 11 && !chartsInit.legal) {
+            chartsInit.legal = true;
+            new Chart(document.getElementById('chart-legal-timeline'), {
+                type: 'bar',
+                data: {
+                    labels: ['2016 Darbe', '2018 BM Yayman', '2019 BM Özçelik', '2021 AİHM Akgün', '2023 AİHM Yalçınkaya', '2025 AİHM Demirhan'],
+                    datasets: [{
+                        label: 'Yıl',
+                        data: [2016, 2018, 2019, 2021, 2023, 2025],
+                        backgroundColor: ['#ff4444', '#d29922', '#58a6ff', '#00ff41', '#bc8cff', '#ff7b72'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false, indexAxis: 'y',
+                    plugins: { legend: { display: false } },
+                    scales: { x: { title: { display: true, text: 'Karar Yılı', color: '#8b949e' }, grid: { color: '#21262d' } }, y: { grid: { color: '#21262d' } } }
+                }
+            });
+        }
+        if (page === 12 && !chartsInit.eco) {
+            chartsInit.eco = true;
+            new Chart(document.getElementById('chart-economy-impact'), {
+                type: 'doughnut',
+                data: {
+                    labels: ['Altyapı Hasarı', 'Askeri Teçhizat', 'Borsa/Döviz', 'Turizm', 'İhraç/Maad Kaybı', 'FETÖ El Koyma'],
+                    datasets: [{
+                        data: [15, 20, 18, 12, 25, 10],
+                        backgroundColor: ['#ff4444', '#d29922', '#58a6ff', '#00ff41', '#bc8cff', '#ff7b72'],
+                        borderWidth: 2, borderColor: '#0d1117'
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { position: 'right', labels: { color: '#c9d1d9', font: { size: 10 } } } }
+                }
+            });
+            new Chart(document.getElementById('chart-radar'), {
+                type: 'radar',
+                data: {
+                    labels: ['DDoS', 'Insider Threat', 'Medya Manipülasyonu', 'İletişim Kesme', 'Propaganda', 'Veri İhlali'],
+                    datasets: [{
+                        label: '15 Temmuz Vektör Şiddeti (1-10)',
+                        data: [7, 9, 9, 8, 8, 9],
+                        backgroundColor: 'rgba(255,68,68,0.15)',
+                        borderColor: '#ff4444', borderWidth: 2,
+                        pointBackgroundColor: '#00ff41', pointRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { labels: { color: '#c9d1d9' } } },
+                    scales: { r: { beginAtZero: true, max: 10, grid: { color: '#21262d' }, angleLines: { color: '#21262d' }, ticks: { color: '#8b949e' } } }
+                }
+            });
+        }
+    }
+
+    showPage(1);
+</script>
+
+</body>
+</html>
